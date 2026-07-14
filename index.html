@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineManager Pro - Painel Administrativo</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-principal: #0b0b0e;
+            --bg-card: #141419;
+            --bg-input: #1c1c24;
+            --cor-primaria: #0070f3;
+            --cor-hover: #0051b3;
+            --cor-sucesso: #00b37e;
+            --cor-sucesso-hover: #00875f;
+            --cor-info: #17a2b8;
+            --cor-info-hover: #138496;
+            --cor-perigo: #f75a68;
+            --cor-perigo-hover: #c53737;
+            --cor-aviso: #f39c12;
+            --cor-vintage: #f7e7c4;
+            --txt-claro: #ffffff;
+            --txt-mutado: #8d8d99;
+            --txt-escuro: #121214;
+            --border-raio: 12px;
+            --sombra: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: var(--bg-principal); 
+            color: var(--txt-claro);
+            text-align: center; 
+            margin: 0; 
+            padding: 15px; 
+        }
+
+        h1 { font-weight: 700; color: #fff; margin-bottom: 5px; font-size: 26px; letter-spacing: -0.5px; }
+        h3 { margin-top: 0; color: #e1e1e6; border-bottom: 1px solid #29292e; padding-bottom: 12px; font-size: 18px; text-align: left; }
+
+        .container { display: flex; justify-content: center; gap: 20px; margin-top: 20px; flex-wrap: wrap; }
+        
+        /* Cartões da Interface */
+        .card { 
+            background: var(--bg-card); 
+            padding: 20px; 
+            border-radius: var(--border-raio); 
+            box-shadow: var(--sombra); 
+            width: 100%;
+            max-width: 420px; 
+            box-sizing: border-box;
+            border: 1px solid #29292e;
+        }
+        .card-largo { max-width: 1150px; width: 100%; display: flex; flex-direction: column; }
+
+        /* Inputs e Seletores */
+        input, select { 
+            padding: 14px; 
+            width: 100%; 
+            margin-top: 12px; 
+            border: 1px solid #29292e; 
+            border-radius: 8px; 
+            background: var(--bg-input);
+            color: #fff;
+            font-size: 14px;
+            box-sizing: border-box;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input:focus, select:focus { border-color: var(--cor-primaria); box-shadow: 0 0 0 2px rgba(0, 112, 243, 0.2); outline: none; }
+
+        /* Botão Base Dinâmico */
+        button { 
+            background-color: var(--cor-primaria); 
+            color: white; 
+            border: none; 
+            padding: 14px 20px; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 14px; 
+            font-weight: 600;
+            margin-top: 15px; 
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+        }
+        button:hover { background-color: var(--cor-hover); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); }
+        button:active { transform: scale(0.98); }
+        
+        /* Variações Dinâmicas de Botões */
+        .btn-pdf { background-color: var(--cor-sucesso); width: 48%; margin-top: 0; }
+        .btn-pdf:hover { background-color: var(--cor-sucesso-hover); }
+        
+        .btn-print { background-color: var(--cor-info); width: 48%; margin-top: 0; }
+        .btn-print:hover { background-color: var(--cor-info-hover); }
+        
+        button.btn-scanner { background-color: var(--cor-info); margin-bottom: 12px; }
+        button.btn-scanner:hover { background-color: var(--cor-info-hover); }
+
+        button.btn-danger { background-color: var(--cor-perigo); padding: 8px 16px; font-size: 13px; margin-top: 10px; width: auto; }
+        button.btn-danger:hover { background-color: var(--cor-perigo-hover); }
+        
+        button.btn-warning { background-color: var(--cor-aviso); margin-top: 25px; font-size: 13px; padding: 10px; }
+        button.btn-warning:hover { filter: brightness(0.9); }
+
+        /* Componentes Informativos */
+        .mensagem { margin-top: 15px; font-weight: bold; font-size: 15px; padding: 10px; border-radius: 6px; }
+        .aprovado { color: var(--cor-sucesso); background: rgba(0, 179, 126, 0.1); border: 1px solid rgba(0, 179, 126, 0.2); }
+        .recusado { color: var(--cor-perigo); background: rgba(247, 90, 104, 0.1); border: 1px solid rgba(247, 90, 104, 0.2); }
+        .hidden { display: none !important; }
+        
+        .sessao-item, .stats-box, .checkin-item { 
+            background: var(--bg-input); 
+            border: 1px solid #29292e; 
+            border-radius: 8px; 
+            padding: 16px; 
+            margin-top: 12px; 
+            text-align: left; 
+            font-size: 14px; 
+        }
+        
+        .checkin-item { padding: 10px 14px; font-size: 13px; border-left: 4px solid var(--cor-sucesso); margin-top: 8px; background: #191922; }
+
+        #reader { width: 100%; margin-top: 12px; border-radius: 8px; overflow: hidden; border: 1px solid #29292e; }
+        
+        /* LAYOUT GRID ADMIN */
+        .grid-admin { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 15px; }
+        @media (max-width: 850px) { 
+            .grid-admin { grid-template-columns: 1fr; gap: 25px; } 
+            .card-largo { padding: 15px; }
+            #coluna-direita { border-left: none !important; padding-left: 0 !important; border-top: 1px solid #29292e; padding-top: 25px; }
+        }
+
+        /* CONTAINER DOS INGRESSOS REESTRUTURADO PARA ATÉ 25 */
+        .folha-container-pdf {
+            display: block !important;
+            background: #191922 !important;
+            padding: 15px !important;
+            width: 100% !important; 
+            max-width: 100% !important;
+            margin: 15px auto 0 auto !important;
+            box-sizing: border-box !important;
+            border-radius: 8px !important;
+            border: 1px solid #29292e !important;
+            overflow-x: hidden !important;
+        }
+
+        /* Distribuição em grade compactada (5 colunas no desktop) */
+        .folha-impressao { 
+            display: grid !important; 
+            grid-template-columns: 1fr !important; 
+            gap: 10px !important; 
+            justify-items: center !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+        }
+
+        @media (min-width: 600px) {
+            .folha-impressao {
+                grid-template-columns: repeat(5, 1fr) !important;
+            }
+        }
+
+        /* Ingressos levemente menores para otimizar o espaço da folha */
+        .ingresso-antigo {
+            font-family: 'Courier New', Courier, monospace !important;
+            width: 100% !important;
+            max-width: 48mm !important; 
+            border: 1.2px dashed #444 !important;
+            padding: 8px 6px !important;
+            background-color: #23232a !important;
+            text-align: center !important;
+            color: #eee !important;
+            box-sizing: border-box !important;
+            border-radius: 4px !important;
+            page-break-inside: avoid !important;
+        }
+
+        .ingresso-antigo h4 { margin: 0 0 4px 0 !important; font-size: 11px !important; font-weight: bold !important; border-bottom: 2px solid #444 !important; padding-bottom: 2px !important; letter-spacing: 0.5px !important; color: #fff !important; text-align: center !important;}
+        .ingresso-antigo .filme-txt { font-size: 9px !important; font-weight: bold !important; margin: 5px 0 !important; min-height: 20px !important; text-transform: uppercase !important; display: flex !important; align-items: center !important; justify-content: center !important; line-height: 1.1 !important; color: #fff !important; text-align: center !important;}
+        .ingresso-antigo .info-data-txt { display: block !important; font-size: 8px !important; margin-bottom: 5px !important; border-bottom: 1px solid #444 !important; padding-bottom: 4px !important; color: #eee !important; text-align: center !important;}
+        .ingresso-antigo .qr-container { display: flex !important; justify-content: center !important; align-items: center !important; margin: 5px auto !important; background: white !important; padding: 4px !important; border-radius: 4px !important; width: 60px !important; height: 60px !important; box-sizing: content-box !important;}
+        .ingresso-antigo .qr-container canvas, .ingresso-antigo .qr-container img { max-width: 100% !important; max-height: 100% !important; }
+        .ingresso-antigo .cod-txt { display: block !important; font-size: 9px !important; font-weight: bold !important; margin-top: 4px !important; letter-spacing: 0.5px !important; color: #fff !important; text-align: center !important;}
+        .ingresso-antigo .canhoto { display: block !important; border-top: 1px dashed #444 !important; margin-top: 6px !important; padding-top: 4px !important; font-size: 7px !important; text-transform: uppercase !important; color: #888 !important; line-height: 1.2 !important; text-align: center !important;}
+
+        /* IMPRESSÃO DO PDF EM 5 COLUNAS COMPACTAS */
+        .modo-impressao-real .folha-container-pdf { background: #ffffff !important; padding: 5mm !important; width: 195mm !important; max-width: 195mm !important; }
+        .modo-impressao-real .folha-impressao { grid-template-columns: repeat(5, 1fr) !important; gap: 6px !important; }
+        .modo-impressao-real .ingresso-antigo { max-width: 36mm !important; background-color: var(--cor-vintage) !important; color: var(--txt-escuro) !important; border: 1.2px dashed #121214 !important; padding: 6px 4px !important; }
+        .modo-impressao-real .ingresso-antigo h4 { border-bottom: 1.5px solid #121214 !important; color: var(--txt-escuro) !important; font-size: 10px !important; }
+        .modo-impressao-real .ingresso-antigo .info-data-txt { border-bottom: 1px solid #777 !important; color: var(--txt-escuro) !important; font-size: 7.5px !important; }
+        .modo-impressao-real .ingresso-antigo .canhoto { border-top: 1px dashed #555 !important; color: #444 !important; font-size: 6.5px !important; }
+        .modo-impressao-real .ingresso-antigo .qr-container { background: transparent !important; padding: 0 !important; width: 55px !important; height: 55px !important; }
+        .modo-impressao-real .ingresso-antigo .filme-txt { font-size: 8.5px !important; }
+        .modo-impressao-real .ingresso-antigo .filme-txt, .modo-impressao-real .ingresso-antigo .cod-txt { color: var(--txt-escuro) !important; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #area-alvo-pdf, #area-alvo-pdf * { visibility: visible; }
+            #area-alvo-pdf { position: absolute; left: 0; top: 0; width: 195mm; }
+            .folha-container-pdf { background: #ffffff !important; padding: 5mm !important; width: 195mm !important; }
+            .folha-impressao { grid-template-columns: repeat(5, 1fr) !important; gap: 6px !important; }
+            .ingresso-antigo { max-width: 36mm !important; background-color: var(--cor-vintage) !important; color: var(--txt-escuro) !important; border: 1.2px dashed #121214 !important; padding: 6px 4px !important; }
+            .ingresso-antigo h4 { border-bottom: 1.5px solid #121214 !important; color: var(--txt-escuro) !important; font-size: 10px !important; }
+            .ingresso-antigo .info-data-txt { border-bottom: 1px solid #777 !important; color: var(--txt-escuro) !important; font-size: 7.5px !important; }
+            .ingresso-antigo .canhoto { border-top: 1px dashed #555 !important; color: #444 !important; font-size: 6.5px !important; }
+            .ingresso-antigo .qr-container { background: transparent !important; padding: 0 !important; width: 55px !important; height: 55px !important; }
+            .ingresso-antigo .filme-txt { font-size: 8.5px !important; }
+            .ingresso-antigo .filme-txt, .ingresso-antigo .cod-txt { color: var(--txt-escuro) !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🎬 CineManager Pro</h1>
+    <p style="color: var(--txt-mutado); margin-top: 0; font-size: 15px;">Gestão Integrada de Ingressos e Bilheteria</p>
+
+    <div class="container" id="container-login">
+        <div class="card">
+            <h3>🔑 Acesso Restrito</h3>
+            <input type="text" id="user-admin" placeholder="Usuário Administrador">
+            <input type="password" id="pass-admin" placeholder="Senha de Acesso">
+            <button onclick="fazerLogin()">Entrar no Sistema →</button>
+            <p id="msg-login" class="mensagem recusado hidden"></p>
+        </div>
+    </div>
+
+    <div class="container hidden" id="container-admin">
+        <div class="card card-largo">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #29292e; padding-bottom: 14px;">
+                <span style="font-size: 15px;">Sessão ativa: <strong style="color: var(--cor-primaria);">Administrador</strong></span>
+                <a href="#" onclick="fazerLogout()" style="color: var(--cor-perigo); text-decoration: none; font-size: 14px; font-weight: bold; background: rgba(247,90,104,0.1); padding: 6px 12px; border-radius: 6px;">Sair do Painel</a>
+            </div>
+            
+            <div class="grid-admin">
+                
+                <div>
+                    <h3>🎟️ Emissão de Bilhetes (Máx. 25)</h3>
+                    <label style="font-size: 13px; color: var(--txt-mutado); text-align: left; display: block; margin-top: 10px;">Selecione a Sessão Ativa:</label>
+                    <select id="selecao-filme" onchange="atualizarSessaoAtiva()"></select>
+                    
+                    <div id="dados-sessao-selecionada" style="text-align: left; font-size: 14px; margin-top: 12px; background: var(--bg-input); padding: 14px; border-radius: 8px; border: 1px solid #29292e; line-height: 1.6;">
+                        Horário: <strong id="info-horario" style="color: var(--cor-primaria);">-</strong><br>
+                        Capacidade Restante: <strong id="vagas-atual" style="color: var(--cor-sucesso);">-</strong>
+                    </div>
+                    
+                    <label style="font-size: 13px; color: var(--txt-mutado); text-align: left; display: block; margin-top: 15px;">Quantidade de Ingressos:</label>
+                    <input type="number" id="qtd-ingressos" min="1" max="25" value="25">
+                    <button onclick="gerarLoteIngressos()">⚡ Gerar Lote de Bilhetes</button>
+                    
+                    <div id="bloco-impressao" class="hidden" style="margin-top: 30px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                            <button class="btn-pdf" onclick="salvarComoPDF()">💾 Salvar PDF Claro</button>
+                            <button class="btn-print" onclick="imprimirDireto()">🖨️ Imprimir Direto</button>
+                        </div>
+                        <div class="folha-container-pdf" id="area-alvo-pdf">
+                            <div class="folha-impressao" id="folha-recorte">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="coluna-direita" style="border-left: 1px solid #29292e; padding-left: 30px;">
+                    <h3>📷 Controle de Entrada (Scanner)</h3>
+                    <div id="reader"></div>
+                    <button class="btn-scanner" onclick="iniciarCamera()">📸 Ativar Câmera Traseira</button>
+                    
+                    <input type="text" id="input-leitor" placeholder="Validar via código manual...">
+                    <button onclick="validarSenha(document.getElementById('input-leitor').value)">🔍 Validar Código</button>
+                    <p class="mensagem hidden" id="msg-admin"></p>
+                    
+                    <h4 style="text-align: left; margin: 20px 0 5px 0; font-size: 14px; color: var(--txt-mutado);">⏱️ Últimos Acessos Confirmados</h4>
+                    <div id="historico-checkin" style="min-height: 60px;">
+                        <div style="color: #555; text-align: left; font-size: 13px; padding: 5px;">Nenhum bilhete processado nesta sessão.</div>
+                    </div>
+
+                    <hr style="border-color: #29292e; margin: 30px 0;">
+                    
+                    <h3>📊 Indicadores do Filme Selecionado</h3>
+                    <div class="stats-box" style="line-height: 1.8;">
+                        Filme: <strong id="stats-nome-filme" style="color: #fff;">-</strong><br>
+                        Total de Bilhetes Emitidos: <strong id="stats-criados" style="color: var(--cor-primaria);">0</strong><br>
+                        Entradas Confirmadas: <strong id="stats-validados" style="color: var(--cor-sucesso);">0</strong><br>
+                        Aguardando na Portaria: <strong id="stats-pendentes" style="color: var(--cor-aviso);">0</strong>
+                    </div>
+                    
+                    <hr style="border-color: #29292e; margin: 30px 0;">
+                    
+                    <h3>➕ Cadastrar Nova Sessão</h3>
+                    <input type="text" id="novo-filme" placeholder="Título do Filme">
+                    <div style="display: flex; gap: 10px;">
+                        <input type="date" id="nova-data">
+                        <input type="time" id="novo-horario">
+                    </div>
+                    <input type="number" id="nova-quantidade" placeholder="Lotação Máxima da Sala">
+                    <button onclick="criarSessao()">💾 Salvar Nova Sessão</button>
+                    
+                    <h3 style="margin-top: 35px;">📊 Salas Monitoradas</h3>
+                    <div id="lista-sessoes-admin"></div>
+                    
+                    <button class="btn-warning" onclick="resetarTudo()">⚠️ Limpar Todos os Dados do Sistema</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sessoes = JSON.parse(localStorage.getItem("cine_sessoes")) || {
+            "sessao_1": { filme: "Vingadores: Ultimato", data: "2026-06-25", horario: "20:00", total: 60, disponivel: 60 },
+            "sessao_2": { filme: "Avatar: O Caminho da Água", data: "2026-06-26", horario: "18:30", total: 40, disponivel: 40 }
+        };
+        
+        let bancoDeIngressos = JSON.parse(localStorage.getItem("cine_bancoDeIngressos")) || {}; 
+        let listaAcessosRecentes = [];
+        let html5QrcodeScanner = null;
+
+        function tocarSom(tipo) {
+            let context = new (window.AudioContext || window.webkitAudioContext)();
+            let osc = context.createOscillator();
+            let gain = context.createGain();
+            osc.connect(gain);
+            gain.connect(context.destination);
+
+            if (tipo === "sucesso") {
+                osc.frequency.setValueAtTime(587.33, context.currentTime); 
+                osc.frequency.setValueAtTime(880, context.currentTime + 0.1); 
+                gain.gain.setValueAtTime(0.2, context.currentTime);
+                osc.start();
+                osc.stop(context.currentTime + 0.25);
+            } else {
+                osc.type = "sawtooth";
+                osc.frequency.setValueAtTime(150, context.currentTime); 
+                gain.gain.setValueAtTime(0.3, context.currentTime);
+                osc.start();
+                osc.stop(context.currentTime + 0.3);
+            }
+        }
+
+        function formatarDataBR(dataEstrangeira) {
+            if(!dataEstrangeira) return "--/--/----";
+            let partes = dataEstrangeira.split("-");
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
+
+        function salvarNoNavegador() {
+            localStorage.setItem("cine_sessoes", JSON.stringify(sessoes));
+            localStorage.setItem("cine_bancoDeIngressos", JSON.stringify(bancoDeIngressos));
+        }
+
+        function inicializarSistema() {
+            atualizarSelectAdmin();
+            renderizarSessoesAdmin();
+        }
+
+        function atualizarSelectAdmin() {
+            let select = document.getElementById("selecao-filme");
+            select.innerHTML = "";
+            let temSessoes = false;
+            for (let id in sessoes) {
+                let opt = document.createElement("option");
+                opt.value = id; opt.innerText = sessoes[id].filme;
+                select.appendChild(opt);
+                temSessoes = true;
+            }
+            if(!temSessoes) {
+                select.innerHTML = "<option value=''>Nenhuma sessão criada</option>";
+            }
+            atualizarSessaoAtiva();
+        }
+
+        function atualizarSessaoAtiva() {
+            let idSessao = document.getElementById("selecao-filme").value;
+            if (sessoes[idSessao]) {
+                document.getElementById("info-horario").innerText = formatarDataBR(sessoes[idSessao].data) + " às " + sessoes[idSessao].horario;
+                document.getElementById("vagas-atual").innerText = sessoes[idSessao].disponivel + " / " + sessoes[idSessao].total;
+            } else {
+                document.getElementById("info-horario").innerText = "-";
+                document.getElementById("vagas-atual").innerText = "-";
+            }
+            atualizarPainelEstatisticas();
+        }
+
+        function atualizarPainelEstatisticas() {
+            let idSessao = document.getElementById("selecao-filme").value;
+            if (!idSessao || !sessoes[idSessao]) {
+                document.getElementById("stats-nome-filme").innerText = "-";
+                document.getElementById("stats-criados").innerText = "0";
+                document.getElementById("stats-validados").innerText = "0";
+                document.getElementById("stats-pendentes").innerText = "0";
+                return;
+            }
+
+            let nomeFilmeAtivo = sessoes[idSessao].filme;
+            let ingressosDoFilme = Object.values(bancoDeIngressos).filter(i => i.sessao === nomeFilmeAtivo);
+
+            let total = ingressosDoFilme.length;
+            let validados = ingressosDoFilme.filter(i => i.usado).length;
+            let pendentes = total - validados;
+
+            document.getElementById("stats-nome-filme").innerText = nomeFilmeAtivo;
+            document.getElementById("stats-criados").innerText = total;
+            document.getElementById("stats-validados").innerText = validados;
+            document.getElementById("stats-pendentes").innerText = pendentes;
+        }
+
+        function fazerLogin() {
+            let loginMsg = document.getElementById("msg-login");
+            if (document.getElementById("user-admin").value === "admin" && document.getElementById("pass-admin").value === "8747") {
+                document.getElementById("container-login").classList.add("hidden");
+                document.getElementById("container-admin").classList.remove("hidden");
+                loginMsg.classList.add("hidden");
+                inicializarSistema();
+            } else {
+                loginMsg.innerText = "Credenciais incorretas!";
+                loginMsg.classList.remove("hidden");
+            }
+        }
+
+        function fazerLogout() {
+            if (html5QrcodeScanner) { html5QrcodeScanner.clear(); }
+            document.getElementById("container-admin").classList.add("hidden");
+            document.getElementById("container-login").classList.remove("hidden");
+        }
+
+        function gerarLoteIngressos() {
+            let idSessao = document.getElementById("selecao-filme").value;
+            let qtdDesejada = parseInt(document.getElementById("qtd-ingressos").value);
+            let folha = document.getElementById("folha-recorte");
+            
+            folha.innerHTML = ""; 
+
+            if (!idSessao || !sessoes[idSessao]) return;
+            
+            // Alterado de 9 para maximo 25 ingressos por lote
+            if (isNaN(qtdDesejada) || qtdDesejada <= 0 || qtdDesejada > 25) {
+                alert("Por questões de alinhamento do PDF A4, emita de 1 a no máximo 25 ingressos por vez.");
+                document.getElementById("qtd-ingressos").value = 25;
+                return;
+            }
+
+            if (sessoes[idSessao].disponivel < qtdDesejada) {
+                alert("Lotação esgotada! Restam apenas " + sessoes[idSessao].disponivel + " assentos.");
+                return;
+            }
+
+            document.getElementById("bloco-impressao").classList.remove("hidden");
+
+            for (let i = 0; i < qtdDesejada; i++) {
+                sessoes[idSessao].disponivel--; 
+                
+                let codigoUnico = "CINE-" + Math.floor(100000 + Math.random() * 900000);
+                bancoDeIngressos[codigoUnico] = { 
+                    usado: false, 
+                    sessao: sessoes[idSessao].filme,
+                    idSessao: idSessao
+                };
+
+                let ticket = document.createElement("div");
+                ticket.className = "ingresso-antigo";
+                let qrcodeId = "qr_" + codigoUnico;
+
+                ticket.innerHTML = `
+                    <h4>BILHETE CINEMA</h4>
+                    <div class="filme-txt">${sessoes[idSessao].filme}</div>
+                    <div class="info-data-txt">${formatarDataBR(sessoes[idSessao].data)} - ${sessoes[idSessao].horario}</div>
+                    <div class="qr-container"><div id="${qrcodeId}"></div></div>
+                    <div class="cod-txt">${codigoUnico}</div>
+                    <div class="canhoto">Controle Portaria<br>Recorte Manual</div>
+                `;
+                
+                folha.appendChild(ticket);
+                // QRCodes ajustados para 55x55 para preservar o espaço em lote de 25
+                new QRCode(document.getElementById(qrcodeId), { text: codigoUnico, width: 55, height: 55 });
+            }
+
+            salvarNoNavegador();
+            atualizarSessaoAtiva();
+            renderizarSessoesAdmin();
+        }
+
+        function salvarComoPDF() {
+            let elemento = document.getElementById("area-alvo-pdf");
+            document.body.classList.add("modo-impressao-real");
+
+            let opcoes = {
+                margin:       [8, 4, 8, 4], 
+                filename:     'Lote_Ingressos_Ajustado_25.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, letterRendering: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opcoes).from(elemento).save().then(() => {
+                document.body.classList.remove("modo-impressao-real");
+            });
+        }
+
+        function imprimirDireto() {
+            window.print();
+        }
+
+        function iniciarCamera() {
+            if(html5QrcodeScanner) { html5QrcodeScanner.clear(); }
+            html5QrcodeScanner = new Html5QrcodeScanner("reader", { 
+                fps: 15, 
+                qrbox: 220,
+                videoConstraints: { facingMode: "environment" }
+            });
+            html5QrcodeScanner.render((decodedText) => {
+                validarSenha(decodedText);
+            }, (error) => {});
+        }
+
+        function validarSenha(codigoLido) {
+            codigoLido = codigoLido.trim();
+            let msgAdmin = document.getElementById("msg-admin");
+            msgAdmin.classList.remove("hidden");
+
+            if (bancoDeIngressos[codigoLido] !== undefined) {
+                let ingresso = bancoDeIngressos[codigoLido];
+                
+                if (ingresso.usado === false) {
+                    ingresso.usado = true;
+                    salvarNoNavegador();
+                    tocarSom("sucesso"); 
+                    msgAdmin.className = "mensagem aprovado";
+                    msgAdmin.innerHTML = `✅ ENTRADA LIBERADA!<br><small>${ingresso.sessao}</small>`;
+                    
+                    adicionarAoHistórico(codigoLido, ingresso.sessao);
+                    atualizarPainelEstatisticas();
+                } else {
+                    tocarSom("erro"); 
+                    msgAdmin.className = "mensagem recusado";
+                    msgAdmin.innerHTML = "❌ ENTRADA NEGADA!<br><small>Bilhete já processado.</small>";
+                }
+            } else {
+                tocarSom("erro"); 
+                msgAdmin.className = "mensagem recusado";
+                msgAdmin.innerHTML = "❌ ENTRADA NEGADA!<br><small>Código Inválido.</small>";
+            }
+            document.getElementById("input-leitor").value = "";
+        }
+
+        function adicionarAoHistórico(codigo, filme) {
+            let agora = new Date();
+            let horaFormatada = agora.toTimeString().split(' ')[0];
+            
+            listaAcessosRecentes.unshift({ codigo, filme, hora: horaFormatada });
+            if(listaAcessosRecentes.length > 5) listaAcessosRecentes.pop(); 
+
+            let box = document.getElementById("historico-checkin");
+            box.innerHTML = "";
+
+            listaAcessosRecentes.forEach(item => {
+                let div = document.createElement("div");
+                div.className = "checkin-item";
+                div.innerHTML = `<strong>${item.hora}</strong> - ${item.codigo} <small style='color: var(--txt-mutado);'>(${item.filme})</small>`;
+                box.appendChild(div);
+            });
+        }
+
+        function criarSessao() {
+            let nomeFilme = document.getElementById("novo-filme").value.trim();
+            let dataFilme = document.getElementById("nova-data").value;
+            let horarioFilme = document.getElementById("novo-horario").value;
+            let qtd = parseInt(document.getElementById("nova-quantidade").value);
+            
+            if (nomeFilme === "" || !dataFilme || !horarioFilme || isNaN(qtd) || qtd <= 0) {
+                alert("Preencha todos os campos da sessão corretamente.");
+                return;
+            }
+
+            let idExistente = Object.keys(sessoes).find(id => sessoes[id].filme.toLowerCase() === nomeFilme.toLowerCase());
+
+            if (idExistente) {
+                let diferenca = qtd - sessoes[idExistente].total;
+                sessoes[idExistente].total = qtd;
+                sessoes[idExistente].disponivel += diferenca;
+                sessoes[idExistente].data = dataFilme;
+                sessoes[idExistente].horario = horarioFilme;
+            } else {
+                sessoes["sessao_" + Date.now()] = { 
+                    filme: nomeFilme, 
+                    data: dataFilme, 
+                    horario: horarioFilme, 
+                    total: qtd, 
+                    disponivel: qtd 
+                };
+            }
+
+            salvarNoNavegador();
+            document.getElementById("novo-filme").value = "";
+            document.getElementById("nova-data").value = "";
+            document.getElementById("novo-horario").value = "";
+            document.getElementById("nova-quantidade").value = "";
+            inicializarSistema();
+        }
+
+        function removerSessao(id) {
+            if (confirm("Remover permanentemente esta sessão?")) {
+                delete sessoes[id];
+                salvarNoNavegador();
+                inicializarSistema();
+            }
+        }
+
+        function renderizarSessoesAdmin() {
+            let lista = document.getElementById("lista-sessoes-admin");
+            lista.innerHTML = "";
+            for (let id in sessoes) {
+                let item = document.createElement("div");
+                item.className = "sessao-item";
+                item.innerHTML = `
+                    🎬 <strong>${sessoes[id].filme}</strong><br>
+                    Exibição: ${formatarDataBR(sessoes[id].data)} às ${sessoes[id].horario}<br>
+                    Disponibilidade: ${sessoes[id].disponivel} de ${sessoes[id].total} vagas<br>
+                    <button class="btn-danger" onclick="removerSessao('${id}')">🗑️ Excluir Sala</button>
+                `;
+                lista.appendChild(item);
+            }
+        }
+
+        function resetarTudo() {
+            if(confirm("ATENÇÃO: Isso apagará TODOS os ingressos gerados, históricos de portaria e redefinirá os filmes. Continuar?")) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
